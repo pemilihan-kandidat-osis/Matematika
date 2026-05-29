@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<!-- NAMA SEKOLAH: SMK 1 PERCUT SEI TUAN -->
+<!-- PERIODE: 2026/2027 -->
+<title>E-Voting OSIS – SMK 1 PERCUT SEI TUAN 2026/2027</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --blue:    #2563eb; --blue-lt: #dbeafe; --blue-dk: #1e40af;
+    --green:   #059669; --green-lt:#d1fae5; --green-dk:#065f46;
+    --amber:   #d97706; --amber-lt:#fef3c7; --amber-dk:#92400e;
+    --navy:    #0f2d5e; --navy2:   #1e3a6e; --navy3:   #2d5aa0;
+    --slate:   #64748b; --slate-lt:#f1f5f9; --slate-bd:#e2e8f0;
+    --text:    #0f172a; --text2:   #334155; --text3:   #475569;
+    --bg:      #f1f5f9;
+    --radius:  14px;
+    --shadow:  0 4px 20px rgba(0,0,0,.08);
+    --font:    'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  body { font-family: var(--font); background: var(--bg); min-height: 100vh; color: var(--text); }
+  button { font-family: var(--font); cursor: pointer; }
+  input  { font-family: var(--font); }
+  code   { font-family: 'Consolas','Courier New',monospace; }
+
+  /* ── HEADER ── */
+  #app-header {
+    background: linear-gradient(135deg,#0f2d5e 0%,#1e4d9b 60%,#1a6b5e 100%);
+    color:#fff; padding:18px 20px; text-align:center;
+  }
+  #app-header .title   { font-size:22px; font-weight:800; letter-spacing:.5px; }
+  #app-header .school  { font-size:14px; font-weight:600; color:#93c5fd; margin-top:4px; }
+  #app-header .period  { font-size:11px; color:#bfdbfe; margin-top:2px; }
+
+  /* ── NAV ── */
+  #app-nav {
+    background: var(--navy2);
+    display:flex; border-bottom:1px solid var(--navy3);
+    overflow-x:auto; position:sticky; top:0; z-index:100;
+  }
+  .nav-btn {
+    flex:1 0 auto; padding:11px 8px; background:none; border:none;
+    color:#93c5fd; border-bottom:2px solid transparent;
+    font-size:12px; font-weight:400; transition:all .2s; white-space:nowrap;
+  }
+  .nav-btn.active { color:#34d399; border-bottom-color:#34d399; font-weight:700; }
+
+  /* ── CONTENT ── */
+  #app-content { max-width:900px; margin:0 auto; padding:20px 16px; }
+  .page { display:none; }
+  .page.active { display:block; animation:fadeIn .25s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ── STAT CARDS ── */
+  .stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:24px; }
+  .stat-card {
+    background:#fff; border:1px solid var(--slate-bd); border-radius:var(--radius);
+    padding:16px 18px; border-left-width:4px; border-left-style:solid;
+  }
+  .stat-card .lbl  { font-size:11px; color:var(--slate); font-weight:600; letter-spacing:.5px; text-transform:uppercase; margin-bottom:4px; }
+  .stat-card .val  { font-size:26px; font-weight:700; color:var(--text); line-height:1; }
+  .stat-card .sub  { font-size:11px; color:#94a3b8; margin-top:5px; }
+
+  /* ── CARDS ── */
+  .card { background:#fff; border:1px solid var(--slate-bd); border-radius:16px; padding:18px; }
+  .section-title { font-size:13px; font-weight:700; color:var(--text); display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  .section-title::before { content:''; width:3px; height:16px; background:var(--green); border-radius:2px; display:inline-block; }
+  .badge { font-size:10px; font-weight:700; padding:3px 10px; border-radius:20px; letter-spacing:.4px; }
+
+  /* ── KANDIDAT CARDS ── */
+  .kandidat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:24px; }
+  .kandidat-card {
+    background:#fff; border:1px solid var(--slate-bd); border-radius:16px;
+    padding:18px; position:relative; transition:box-shadow .2s;
+  }
+  .kandidat-card.unggul { outline:2px solid var(--cMain); }
+  .kandidat-avatar {
+    width:52px; height:52px; border-radius:50%; display:flex; align-items:center;
+    justify-content:center; font-weight:800; font-size:16px; margin:0 auto 12px;
+    border-width:2px; border-style:solid;
+  }
+  .bar-track { height:6px; background:var(--slate-lt); border-radius:6px; overflow:hidden; margin-bottom:12px; }
+  .bar-fill  { height:100%; border-radius:6px; transition:width .5s ease; }
+
+  /* ── CHART GRID ── */
+  .chart-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; margin-bottom:24px; }
+
+  /* ── BTN ── */
+  .btn { padding:10px 18px; border:none; border-radius:10px; font-size:13px; font-weight:600; }
+  .btn-blue   { background:var(--navy2); color:#fff; }
+  .btn-green  { background:var(--green); color:#fff; }
+  .btn-violet { background:#6d28d9; color:#fff; }
+  .btn-red    { background:#dc2626; color:#fff; }
+  .btn-ghost  { background:var(--slate-lt); color:var(--text3); border:1px solid var(--slate-bd); }
+  .btn:disabled { background:#cbd5e1; cursor:not-allowed; }
+  .btn-row    { display:flex; gap:10px; flex-wrap:wrap; }
+
+  /* ── INPUT ── */
+  .voter-input {
+    width:100%; padding:10px 14px; border-width:1.5px; border-style:solid; border-color:var(--slate-bd);
+    border-radius:10px; font-size:15px; font-weight:700; letter-spacing:2px;
+    outline:none; background:#f8fafc; color:var(--text); transition:border-color .2s;
+  }
+  .voter-input:focus { border-color:var(--navy2); }
+  .voter-input.valid   { border-color:var(--green); }
+  .voter-input.invalid { border-color:#ef4444; }
+
+  /* ── COBLOS KANDIDAT PILIHAN ── */
+  .coblos-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:20px; }
+  .coblos-card {
+    background:#fff; border:2px solid var(--slate-bd); border-radius:16px;
+    padding:18px; cursor:pointer; transition:all .2s;
+  }
+  .coblos-card.chosen { box-shadow:0 0 0 3px var(--cMain,#2563eb)22; }
+
+  /* ── TABLE ── */
+  .data-table { width:100%; border-collapse:collapse; margin-top:12px; }
+  .data-table th { padding:10px 12px; font-size:11px; color:var(--slate); font-weight:700; text-align:left; border-bottom:1px solid var(--slate-bd); letter-spacing:.5px; background:#f8fafc; }
+  .data-table td { padding:12px; font-size:13px; border-bottom:1px solid #f1f5f9; }
+  .data-table tr.total-row td { background:#f8fafc; font-weight:700; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display:none; position:fixed; inset:0; background:rgba(15,23,42,.65);
+    z-index:200; align-items:center; justify-content:center;
+    padding:16px; backdrop-filter:blur(3px);
+  }
+  .modal-overlay.open { display:flex; }
+  .modal-box {
+    background:#fff; border-radius:18px; padding:28px;
+    max-width:460px; width:100%; max-height:85vh; overflow-y:auto;
+    box-shadow:0 20px 60px rgba(0,0,0,.2);
+    animation:slideUp .2s ease;
+  }
+  @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ── QUICK COUNT EXTRAS ── */
+  .circle-badge {
+    width:26px; height:26px; border-radius:50%;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:12px;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media(max-width:480px) {
+    .stat-card .val { font-size:22px; }
+    #app-header .title { font-size:18px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════ HEADER ════════════════════════════════ -->
+<div id="app-header">
+  <div class="title">🗳️ E-VOTING OSIS</div>
+  <!-- NAMA SEKOLAH: SMK 1 PERCUT SEI TUAN -->
+  <div class="school">SMK 1 PERCUT SEI TUAN</div>
+  <!-- PERIODE: 2026/2027 -->
+  <div class="period">Pemilihan Ketua &amp; Wakil Ketua OSIS &bull; Tahun Ajaran 2026/2027</div>
+</div>
+
+<!-- ════════════════════════════════ NAV ═══════════════════════════════════ -->
+<div id="app-nav">
+  <button class="nav-btn active" data-tab="dashboard">📊 Dashboard</button>
+  <button class="nav-btn"        data-tab="voting">🗳️ Coblos</button>
+  <button class="nav-btn"        data-tab="quickcount">📈 Quick Count</button>
+</div>
+
+<!-- ════════════════════════════════ PAGES ════════════════════════════════ -->
+<div id="app-content">
+
+  <!-- ─────── DASHBOARD ─────── -->
+  <div id="page-dashboard" class="page active">
+    <!-- Stat Cards -->
+    <div class="stat-grid">
+      <div class="stat-card" style="border-left-color:var(--blue)">
+        <div class="lbl">Total DPT</div>
+        <div class="val">850</div>
+        <div class="sub">Daftar Pemilih Tetap</div>
+      </div>
+      <div class="stat-card" style="border-left-color:var(--green)">
+        <div class="lbl">Suara Masuk</div>
+        <div class="val" id="ds-total">0</div>
+        <div class="sub" id="ds-sisa">Sisa: 850 pemilih</div>
+      </div>
+      <div class="stat-card" style="border-left-color:var(--amber)">
+        <div class="lbl">Partisipasi</div>
+        <div class="val" id="ds-pct">0.0%</div>
+        <div class="sub">(Masuk / DPT) × 100%</div>
+      </div>
+      <div class="stat-card" style="border-left-color:#06b6d4">
+        <div class="lbl">Sisa Waktu</div>
+        <div class="val" id="ds-timer">--:--:--</div>
+        <div class="sub">Voting berakhir pukul 14:00</div>
+      </div>
+    </div>
+
+    <!-- Kandidat Cards -->
+    <div style="margin-bottom:12px"><div class="section-title" style="margin-bottom:4px">Pasangan Kandidat</div></div>
+    <div class="kandidat-grid" id="ds-kandidat-grid"></div>
+
+    <!-- Charts -->
+    <div class="chart-grid">
+      <div class="card">
+        <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:14px">📊 Perolehan Suara</div>
+        <canvas id="chart-bar" height="180"></canvas>
+      </div>
+      <div class="card">
+        <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:14px">🥧 Distribusi (%)</div>
+        <canvas id="chart-pie" height="180"></canvas>
+        <div id="pie-legend" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:14px">📈 Tren Partisipasi</div>
+        <canvas id="chart-line" height="180"></canvas>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="btn-row">
+      <button class="btn btn-violet" id="btn-simulate">⚡ Simulasikan 100 Suara Acak</button>
+      <button class="btn btn-red"    id="btn-reset">🔄 Reset Data</button>
+    </div>
+  </div>
+
+  <!-- ─────── COBLOS ─────── -->
+  <div id="page-voting" class="page">
+    <!-- Step 1: Input ID -->
+    <div id="step-id" style="background:#fff;border:1px solid var(--slate-bd);border-radius:16px;padding:24px;max-width:480px;margin:0 auto">
+      <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px">Masukkan ID Pemilih</div>
+      <div style="font-size:12px;color:var(--slate);margin-bottom:16px">
+        ID harus tepat <strong>6 karakter alfanumerik</strong> (gabungan huruf &amp; angka).<br>
+        Contoh: <code style="background:#f1f5f9;padding:1px 6px;border-radius:4px">SM1K26</code>,
+                <code style="background:#f1f5f9;padding:1px 6px;border-radius:4px">R3ZA07</code>
+      </div>
+      <input id="voter-id-input" class="voter-input" type="text" maxlength="8" placeholder="Ketik ID Pemilih..." autocomplete="off" />
+      <div id="voter-id-msg" style="font-size:12px;margin:8px 0 14px;min-height:16px"></div>
+      <button class="btn btn-blue" id="btn-lanjut" style="width:100%;padding:11px 0;font-size:14px;font-weight:700" disabled>
+        Lanjut ke Pemilihan →
+      </button>
+    </div>
+    <!-- Step 2: Pilih Kandidat -->
+    <div id="step-pilih" style="display:none">
+      <div style="text-align:center;margin-bottom:16px">
+        <div style="font-size:13px;color:var(--slate)">ID Pemilih: <strong id="display-vid" style="color:var(--text)"></strong></div>
+        <div style="font-size:12px;color:var(--slate)">Pilih satu pasangan kandidat berikut:</div>
+      </div>
+      <div class="coblos-grid" id="coblos-kandidat-grid"></div>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button class="btn btn-ghost" id="btn-back">← Kembali</button>
+        <button class="btn btn-green" id="btn-coblos" style="padding:10px 28px;font-size:14px;font-weight:700" disabled>🗳️ COBLOS SEKARANG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────── QUICK COUNT ─────── -->
+  <div id="page-quickcount" class="page">
+    <div style="display:grid;gap:14px">
+      <div class="card">
+        <div class="section-title">Rekapitulasi Suara Real-Time</div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>No.</th><th>Pasangan Kandidat</th><th>Ketua</th><th>Wakil</th><th>Suara</th><th>%</th>
+            </tr>
+          </thead>
+          <tbody id="qc-tbody"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="section-title">Grafik Perolehan Suara</div>
+        <canvas id="chart-qc-bar" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app-content -->
+
+<!-- ════════════════════════════════ MODALS ═══════════════════════════════ -->
+
+<!-- Modal Visi Misi -->
+<div id="modal-visimisi" class="modal-overlay">
+  <div class="modal-box" id="modal-visimisi-box"></div>
+</div>
+
+<!-- Modal Sukses Vote -->
+<div id="modal-sukses" class="modal-overlay">
+  <div class="modal-box" id="modal-sukses-box"></div>
+</div>
+
+<!-- Modal Konfirmasi Reset -->
+<div id="modal-reset" class="modal-overlay">
+  <div class="modal-box">
+    <div style="text-align:center">
+      <div style="font-size:44px;margin-bottom:12px">⚠️</div>
+      <div style="font-size:18px;font-weight:800;color:var(--text);margin-bottom:8px">Reset Semua Data?</div>
+      <p style="font-size:13px;color:var(--text3);margin-bottom:24px;line-height:1.7">
+        Seluruh data suara, daftar pemilih, dan tren partisipasi akan
+        <strong style="color:#dc2626">dihapus permanen</strong>. Tindakan ini tidak dapat dibatalkan.
+      </p>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button class="btn btn-red" id="btn-reset-confirm" style="padding:10px 24px;font-size:14px;font-weight:700">🗑️ Ya, Reset Sekarang</button>
+        <button class="btn btn-ghost" id="btn-reset-cancel" style="padding:10px 24px;font-size:14px">Batal</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════ SCRIPT ════════════════════════════════ -->
+<script>
+// ─── KONSTANTA ─────────────────────────────────────────────────────────────────
+const TOTAL_DPT = 850;
+const STORAGE_KEY = "evoting_smk1_2027";
+const PIE_COLORS  = ["#2563eb", "#059669", "#d97706"];
+
+const KANDIDAT = [
+  {
+    id:1, nama:"Reza Pratama", wakil:"Aulia Sari", foto:"RP",
+    kelas:"XII TKJ 1 & XI RPL 2",
+    visi:"Mewujudkan OSIS yang aktif, inovatif, dan inklusif demi kemajuan SMK 1 Percut Sei Tuan menuju generasi emas 2045.",
+    misi:[
+      "Meningkatkan program ekstrakurikuler unggulan berbasis teknologi",
+      "Mengadakan pelatihan kepemimpinan dan soft-skill siswa",
+      "Memfasilitasi aspirasi siswa secara transparan dan akuntabel",
+      "Menjalin kerja sama dengan industri lokal untuk PKL berkualitas",
+    ],
+    colorMain:"#2563eb", colorLight:"#dbeafe", colorText:"#1e40af",
+  },
+  {
+    id:2, nama:"Dinda Aulia", wakil:"Fajar Ramadan", foto:"DA",
+    kelas:"XII AKL 1 & XI TKJ 2",
+    visi:"Membangun OSIS berprestasi, berkarakter kuat, dan berkontribusi nyata bagi sekolah dan masyarakat Percut Sei Tuan.",
+    misi:[
+      "Mendorong budaya baca dan literasi digital di lingkungan sekolah",
+      "Membuat program beasiswa internal dan penghargaan siswa berprestasi",
+      "Mengadakan pameran karya siswa setiap semester",
+      "Meningkatkan kedisiplinan melalui program pembinaan positif",
+    ],
+    colorMain:"#059669", colorLight:"#d1fae5", colorText:"#065f46",
+  },
+  {
+    id:3, nama:"Hendra Saputra", wakil:"Putri Handayani", foto:"HS",
+    kelas:"XII RPL 1 & XI AKL 1",
+    visi:"OSIS yang modern, digital, dan siap menghadapi tantangan era industri 4.0 bersama SMK 1 Percut Sei Tuan.",
+    misi:[
+      "Digitalisasi administrasi OSIS berbasis teknologi dan aplikasi",
+      "Membentuk komunitas coding, desain, dan kreativitas digital",
+      "Menyelenggarakan kompetisi sains dan teknologi tingkat kota",
+      "Membangun platform aspirasi siswa berbasis web dan media sosial",
+    ],
+    colorMain:"#d97706", colorLight:"#fef3c7", colorText:"#92400e",
+  },
+];
+
+// ─── STATE ──────────────────────────────────────────────────────────────────────
+let state = { votes:[0,0,0], voters:[], trendData:[] };
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) { const d = JSON.parse(raw); state = { votes:d.votes||[0,0,0], voters:d.voters||[], trendData:d.trendData||[] }; }
+  } catch(_) {}
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(_) {}
+}
+
+// ─── CHART INSTANCES ──────────────────────────────────────────────────────────
+let chartBar=null, chartPie=null, chartLine=null, chartQcBar=null;
+
+function initCharts() {
+  const barCtx  = document.getElementById("chart-bar").getContext("2d");
+  const pieCtx  = document.getElementById("chart-pie").getContext("2d");
+  const lineCtx = document.getElementById("chart-line").getContext("2d");
+  const qcCtx   = document.getElementById("chart-qc-bar").getContext("2d");
+
+  const barLabels = KANDIDAT.map(k=>`Paslon ${k.id}`);
+  const barDataset = { data:[0,0,0], backgroundColor:PIE_COLORS, borderRadius:6, borderSkipped:false };
+
+  chartBar = new Chart(barCtx,{
+    type:"bar",
+    data:{ labels:barLabels, datasets:[{ label:"Suara", ...barDataset }] },
+    options:{ responsive:true, maintainAspectRatio:true, plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:ctx=>`${ctx.parsed.y} suara` } } }, scales:{ x:{grid:{display:false}}, y:{grid:{color:"#f1f5f9"}} } }
+  });
+
+  chartPie = new Chart(pieCtx,{
+    type:"doughnut",
+    data:{ labels:KANDIDAT.map(k=>`Paslon ${k.id} — ${k.nama}`), datasets:[{ data:[1,1,1], backgroundColor:PIE_COLORS, borderWidth:2, borderColor:"#fff" }] },
+    options:{ responsive:true, maintainAspectRatio:true, cutout:"55%", plugins:{ legend:{display:false} } }
+  });
+
+  chartLine = new Chart(lineCtx,{
+    type:"line",
+    data:{ labels:[""], datasets:[{ label:"Partisipasi %", data:[0], borderColor:"#06b6d4", backgroundColor:"rgba(6,182,212,.08)", borderWidth:2, pointRadius:0, fill:true, tension:.4 }] },
+    options:{ responsive:true, maintainAspectRatio:true, plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:ctx=>`${ctx.parsed.y.toFixed(1)}%` } } }, scales:{ x:{grid:{display:false}, ticks:{maxTicksLimit:6,font:{size:9}}}, y:{min:0,max:100, grid:{color:"#f1f5f9"}, ticks:{ callback:v=>v+"%" }} } }
+  });
+
+  chartQcBar = new Chart(qcCtx,{
+    type:"bar",
+    data:{ labels:KANDIDAT.map(k=>`Paslon ${k.id} — ${k.nama}`), datasets:[{ label:"Suara", data:[0,0,0], backgroundColor:PIE_COLORS, borderRadius:6, borderSkipped:false }] },
+    options:{ responsive:true, maintainAspectRatio:true, plugins:{ legend:{display:false} }, scales:{ x:{grid:{display:false},ticks:{font:{size:10}}}, y:{grid:{color:"#f1f5f9"}} } }
+  });
+
+  // pie legend
+  const legend = document.getElementById("pie-legend");
+  KANDIDAT.forEach((k,i)=>{
+    const s = document.createElement("span");
+    s.style.cssText=`font-size:11px;color:var(--slate);display:flex;align-items:center;gap:4px`;
+    s.innerHTML=`<span style="width:8px;height:8px;border-radius:2px;background:${PIE_COLORS[i]};display:inline-block"></span>Paslon ${k.id}`;
+    legend.appendChild(s);
+  });
+}
+
+// ─── RENDER HELPERS ───────────────────────────────────────────────────────────
+function renderDashboard() {
+  const total   = state.votes.reduce((a,b)=>a+b,0);
+  const sisa    = TOTAL_DPT - total;
+  const pct     = ((total/TOTAL_DPT)*100).toFixed(1);
+  const maxVote = Math.max(...state.votes,1);
+
+  document.getElementById("ds-total").textContent = total.toLocaleString("id-ID");
+  document.getElementById("ds-sisa").textContent  = `Sisa: ${sisa} pemilih`;
+  document.getElementById("ds-pct").textContent   = `${pct}%`;
+
+  // Kandidat grid
+  const grid = document.getElementById("ds-kandidat-grid");
+  grid.innerHTML = "";
+  KANDIDAT.forEach((k,i)=>{
+    const isUnggul = state.votes[i]===maxVote && total>0;
+    const barW = total>0 ? ((state.votes[i]/maxVote)*100).toFixed(1) : 0;
+    const pctK = total>0 ? ((state.votes[i]/total)*100).toFixed(1) : "0.0";
+    const card = document.createElement("div");
+    card.className = "kandidat-card";
+    if(isUnggul) card.style.cssText=`border-color:${k.colorMain};box-shadow:0 0 0 2px ${k.colorMain}22`;
+    card.innerHTML=`
+      ${isUnggul?`<div style="position:absolute;top:-10px;right:14px"><span class="badge" style="background:${k.colorLight};color:${k.colorText}">🏆 UNGGUL</span></div>`:""}
+      <div class="kandidat-avatar" style="background:${k.colorLight};color:${k.colorText};border-color:${k.colorMain}">${k.foto}</div>
+      <div style="text-align:center;margin-bottom:10px">
+        <div style="font-size:13px;font-weight:700;color:var(--text)">${k.nama}</div>
+        <div style="font-size:11px;color:var(--slate)">bersama ${k.wakil}</div>
+        <div style="font-size:10px;color:#94a3b8;margin-top:2px">${k.kelas}</div>
+      </div>
+      <div style="text-align:center;margin-bottom:10px">
+        <span style="font-size:22px;font-weight:800;color:${k.colorMain}">${state.votes[i]}</span>
+        <span style="font-size:11px;color:var(--slate)"> suara (${pctK}%)</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${barW}%;background:${k.colorMain}"></div></div>
+      <button class="btn" style="width:100%;padding:7px 0;background:${k.colorLight};color:${k.colorText};border:1px solid ${k.colorMain}44;border-radius:8px;font-size:12px;font-weight:600" onclick="openVisiMisi(${i})">📄 Lihat Visi &amp; Misi</button>
+    `;
+    grid.appendChild(card);
+  });
+
+  // Charts
+  if(chartBar){
+    chartBar.data.datasets[0].data = [...state.votes];
+    chartBar.update();
+  }
+  if(chartPie){
+    chartPie.data.datasets[0].data = total>0 ? [...state.votes] : [1,1,1];
+    chartPie.update();
+  }
+  if(chartLine){
+    const td = state.trendData.slice(-20);
+    chartLine.data.labels   = td.map(d=>d.label);
+    chartLine.data.datasets[0].data = td.map(d=>d.pct);
+    chartLine.update();
+  }
+}
+
+function renderQuickCount() {
+  const total = state.votes.reduce((a,b)=>a+b,0);
+  const tbody = document.getElementById("qc-tbody");
+  tbody.innerHTML = "";
+  KANDIDAT.forEach((k,i)=>{
+    const pct = total>0 ? ((state.votes[i]/total)*100).toFixed(1) : "0.0";
+    const tr = document.createElement("tr");
+    tr.innerHTML=`
+      <td><span class="circle-badge" style="background:${k.colorLight};color:${k.colorText}">${k.id}</span></td>
+      <td style="font-weight:700;color:var(--text)">${k.nama} &amp; ${k.wakil}</td>
+      <td style="color:var(--text3)">${k.nama}</td>
+      <td style="color:var(--text3)">${k.wakil}</td>
+      <td style="font-size:15px;font-weight:800;color:${k.colorMain}">${state.votes[i]}</td>
+      <td style="color:var(--slate)">${pct}%</td>
+    `;
+    tbody.appendChild(tr);
+  });
+  // Total row
+  const totRow = document.createElement("tr");
+  totRow.className="total-row";
+  totRow.innerHTML=`
+    <td colspan="4" style="font-size:12px;color:var(--slate);padding:10px 12px">Total Suara Sah</td>
+    <td style="font-size:15px;font-weight:800;color:var(--text);padding:10px 12px">${total}</td>
+    <td style="font-size:12px;color:var(--slate);padding:10px 12px">${((total/TOTAL_DPT)*100).toFixed(1)}% DPT</td>
+  `;
+  tbody.appendChild(totRow);
+
+  if(chartQcBar){
+    chartQcBar.data.datasets[0].data = [...state.votes];
+    chartQcBar.update();
+  }
+}
+
+function renderAll() {
+  renderDashboard();
+  renderQuickCount();
+}
+
+// ─── TIMER ────────────────────────────────────────────────────────────────────
+function startTimer() {
+  function tick() {
+    const now  = new Date();
+    const end  = new Date(); end.setHours(14,0,0,0);
+    const diff = Math.max(0, end-now);
+    const h = String(Math.floor(diff/3600000)).padStart(2,"0");
+    const m = String(Math.floor((diff%3600000)/60000)).padStart(2,"0");
+    const s = String(Math.floor((diff%60000)/1000)).padStart(2,"0");
+    document.getElementById("ds-timer").textContent = `${h}:${m}:${s}`;
+  }
+  tick();
+  setInterval(tick,1000);
+}
+
+// ─── NAV ─────────────────────────────────────────────────────────────────────
+function switchTab(tabId) {
+  document.querySelectorAll(".nav-btn").forEach(b=>{
+    b.classList.toggle("active", b.dataset.tab===tabId);
+  });
+  document.querySelectorAll(".page").forEach(p=>{
+    p.classList.toggle("active", p.id===`page-${tabId}`);
+  });
+  if(tabId==="quickcount") renderQuickCount();
+  if(tabId==="dashboard")  renderDashboard();
+}
+document.querySelectorAll(".nav-btn").forEach(btn=>{
+  btn.addEventListener("click",()=>switchTab(btn.dataset.tab));
+});
+
+// ─── VOTING: ID INPUT ────────────────────────────────────────────────────────
+const vidInput  = document.getElementById("voter-id-input");
+const vidMsg    = document.getElementById("voter-id-msg");
+const btnLanjut = document.getElementById("btn-lanjut");
+
+function validateVoterID(id) {
+  const vid = id.trim().toUpperCase();
+  if(vid.length===0) return {ok:false,msg:""};
+  if(vid.length!==6) return {ok:false,msg:"ID harus tepat 6 karakter."};
+  if(!/[A-Za-z]/.test(vid)) return {ok:false,msg:"ID harus mengandung minimal 1 huruf."};
+  if(!/[0-9]/.test(vid)) return {ok:false,msg:"ID harus mengandung minimal 1 angka."};
+  if(!/^[A-Za-z0-9]{6}$/.test(vid)) return {ok:false,msg:"ID hanya boleh berisi huruf dan angka."};
+  if(state.voters.includes(vid)) return {ok:false,msg:"ID ini sudah digunakan untuk memilih."};
+  return {ok:true,msg:"✓ ID valid dan siap digunakan."};
+}
+
+vidInput.addEventListener("input",()=>{
+  const v = vidInput.value.toUpperCase();
+  vidInput.value = v;
+  const res = validateVoterID(v);
+  vidMsg.textContent = res.msg;
+  vidMsg.style.color  = res.ok ? "#059669" : "#ef4444";
+  vidInput.className  = "voter-input " + (v ? (res.ok?"valid":"invalid") : "");
+  btnLanjut.disabled  = !res.ok;
+});
+
+btnLanjut.addEventListener("click",()=>{
+  const vid = vidInput.value.trim().toUpperCase();
+  const res = validateVoterID(vid);
+  if(!res.ok) return;
+  document.getElementById("display-vid").textContent = vid;
+  document.getElementById("step-id").style.display    = "none";
+  document.getElementById("step-pilih").style.display = "block";
+  renderCoblosGrid(null);
+  document.getElementById("btn-coblos").disabled = true;
+});
+
+document.getElementById("btn-back").addEventListener("click",()=>{
+  document.getElementById("step-id").style.display    = "block";
+  document.getElementById("step-pilih").style.display = "none";
+});
+
+// ─── VOTING: PILIH ───────────────────────────────────────────────────────────
+let selectedIdx = null;
+
+function renderCoblosGrid(sel) {
+  const grid = document.getElementById("coblos-kandidat-grid");
+  grid.innerHTML = "";
+  KANDIDAT.forEach((k,i)=>{
+    const div = document.createElement("div");
+    div.className="coblos-card" + (sel===i?" chosen":"");
+    if(sel===i) div.style.cssText=`border-color:${k.colorMain};box-shadow:0 0 0 3px ${k.colorMain}22`;
+    div.innerHTML=`
+      <div style="width:48px;height:48px;border-radius:50%;background:${k.colorLight};color:${k.colorText};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;margin:0 auto 10px">${k.foto}</div>
+      <div style="text-align:center">
+        <div style="font-weight:700;font-size:13px;color:var(--text)">Paslon ${k.id}</div>
+        <div style="font-size:12px;color:var(--text2)">${k.nama}</div>
+        <div style="font-size:11px;color:var(--slate)">& ${k.wakil}</div>
+        ${sel===i?`<div style="text-align:center;margin-top:10px;font-size:12px;color:${k.colorText};font-weight:700">✅ Dipilih</div>`:""}
+      </div>
+    `;
+    div.addEventListener("click",()=>{
+      selectedIdx = i;
+      document.getElementById("btn-coblos").disabled = false;
+      renderCoblosGrid(i);
+    });
+    grid.appendChild(div);
+  });
+}
+
+document.getElementById("btn-coblos").addEventListener("click",()=>{
+  if(selectedIdx===null) return;
+  const vid = document.getElementById("display-vid").textContent;
+
+  // Record vote
+  state.votes[selectedIdx]++;
+  state.voters.push(vid);
+  const total = state.votes.reduce((a,b)=>a+b,0);
+  state.trendData.push({ label:`#${total}`, pct:parseFloat((total/TOTAL_DPT*100).toFixed(2)) });
+  saveState();
+  renderAll();
+
+  // Reset form
+  vidInput.value=""; vidInput.className="voter-input"; vidMsg.textContent="";
+  btnLanjut.disabled=true; selectedIdx=null;
+  document.getElementById("step-id").style.display    = "block";
+  document.getElementById("step-pilih").style.display = "none";
+
+  // Show sukses modal
+  openSuksesModal(vid, selectedIdx);
+  selectedIdx = null;
+});
+
+// ─── MODALS ───────────────────────────────────────────────────────────────────
+function openVisiMisi(idx) {
+  const k = KANDIDAT[idx];
+  const box = document.getElementById("modal-visimisi-box");
+  box.innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">
+      <div style="width:52px;height:52px;border-radius:50%;background:${k.colorLight};color:${k.colorText};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;flex-shrink:0">${k.foto}</div>
+      <div>
+        <div style="font-size:16px;font-weight:800;color:var(--text)">Paslon ${k.id}: ${k.nama}</div>
+        <div style="font-size:12px;color:var(--slate)">bersama ${k.wakil} &bull; ${k.kelas}</div>
+      </div>
+    </div>
+    <div style="margin-bottom:14px">
+      <div style="font-size:12px;font-weight:700;color:var(--slate);letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px">Visi</div>
+      <p style="font-size:13px;color:var(--text2);line-height:1.7;background:${k.colorLight};padding:12px;border-radius:10px;border-left:3px solid ${k.colorMain}">${k.visi}</p>
+    </div>
+    <div style="margin-bottom:20px">
+      <div style="font-size:12px;font-weight:700;color:var(--slate);letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px">Misi</div>
+      ${k.misi.map((m,j)=>`
+        <div style="display:flex;gap:10px;margin-bottom:8px">
+          <span style="background:${k.colorLight};color:${k.colorText};width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0">${j+1}</span>
+          <p style="font-size:13px;color:var(--text2);line-height:1.6">${m}</p>
+        </div>`).join("")}
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-blue" style="flex:1;padding:10px 0;font-size:13px;font-weight:700;background:${k.colorMain}" onclick="closeModal('modal-visimisi');switchTab('voting')">🗳️ Pilih Paslon Ini</button>
+      <button class="btn btn-ghost" style="padding:10px 18px;font-size:13px" onclick="closeModal('modal-visimisi')">Tutup</button>
+    </div>
+  `;
+  openModal("modal-visimisi");
+}
+
+function openSuksesModal(vid, kidx) {
+  const k = KANDIDAT[kidx] || KANDIDAT[0];
+  const box = document.getElementById("modal-sukses-box");
+  box.innerHTML=`
+    <div style="text-align:center">
+      <div style="font-size:52px;margin-bottom:12px">✅</div>
+      <div style="font-size:20px;font-weight:800;color:var(--text);margin-bottom:8px">Suara Tersimpan!</div>
+      <p style="font-size:13px;color:var(--text3);margin-bottom:4px">Terima kasih, <strong>${vid}</strong>!</p>
+      <p style="font-size:13px;color:var(--text3);margin-bottom:20px">
+        Suara Anda untuk <strong style="color:${k.colorMain}">${k.nama} &amp; ${k.wakil}</strong> telah berhasil dicatat dan disimpan secara permanen di perangkat ini.
+      </p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-green" style="padding:10px 20px;font-size:13px;font-weight:700" onclick="closeModal('modal-sukses');switchTab('quickcount')">📈 Lihat Quick Count</button>
+        <button class="btn btn-blue" style="padding:10px 20px;font-size:13px;font-weight:700;background:var(--navy2)" onclick="closeModal('modal-sukses');switchTab('dashboard')">🏠 Kembali ke Dashboard</button>
+      </div>
+    </div>
+  `;
+  openModal("modal-sukses");
+}
+
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+// Close modal on overlay click
+document.querySelectorAll(".modal-overlay").forEach(el=>{
+  el.addEventListener("click", e=>{ if(e.target===el) el.classList.remove("open"); });
+});
+
+// ─── SIMULASI & RESET ────────────────────────────────────────────────────────
+document.getElementById("btn-simulate").addEventListener("click",()=>{
+  for(let i=0;i<100;i++){
+    const ki = Math.floor(Math.random()*3);
+    state.votes[ki]++;
+    state.voters.push(`SIM${Math.floor(Math.random()*900+100)}X`);
+  }
+  const total = state.votes.reduce((a,b)=>a+b,0);
+  state.trendData.push({ label:`Sim${total}`, pct:parseFloat((total/TOTAL_DPT*100).toFixed(2)) });
+  saveState(); renderAll(); switchTab("quickcount");
+});
+
+document.getElementById("btn-reset").addEventListener("click",()=>{
+  openModal("modal-reset");
+});
+document.getElementById("btn-reset-cancel").addEventListener("click",()=>{
+  closeModal("modal-reset");
+});
+document.getElementById("btn-reset-confirm").addEventListener("click",()=>{
+  state = { votes:[0,0,0], voters:[], trendData:[] };
+  saveState(); renderAll(); closeModal("modal-reset");
+});
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+loadState();
+initCharts();
+renderAll();
+startTimer();
+</script>
+</body>
+</html>
